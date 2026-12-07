@@ -1,0 +1,14 @@
+{
+  "name": "gst-invoice-checker",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "A local-first checker for invoice totals, discounts, and HSN GST slabs.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
