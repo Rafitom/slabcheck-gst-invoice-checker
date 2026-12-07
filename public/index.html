@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#12392f">
+    <meta name="description" content="Check invoice totals, coupon discounts, and GST by HSN using a local-first calculator.">
+    <title>SlabCheck — GST invoice checker</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="SlabCheck home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>slabcheck</span>
+      </a>
+      <span class="privacy-note"><span class="privacy-dot" aria-hidden="true"></span> Private by design · stays in this browser</span>
+    </header>
+
+    <main id="top" class="page-shell">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">INVOICE SANITY CHECK</p>
+        <h1 id="page-title">Make every line <em>add up.</em></h1>
+        <p class="intro-copy">Recalculate GST by HSN slab, apply a capped discount before tax, and compare the result with the invoice in hand.</p>
+        <p class="assumption"><strong>Calculation basis</strong> Prices are pre-tax. Enter the GST rates and discount rules used by your checkout.</p>
+      </section>
+
+      <form id="invoice-form" novalidate>
+        <section class="panel" aria-labelledby="items-heading">
+          <div class="section-heading">
+            <div>
+              <p class="step-label">01 / CHECKOUT INPUT</p>
+              <h2 id="items-heading">Items and tax slabs</h2>
+            </div>
+            <button class="text-button" id="load-example" type="button">Load example</button>
+          </div>
+          <div class="table-wrap">
+            <table class="entry-table">
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">HSN</th><th scope="col">Unit price <small>₹</small></th><th scope="col">Qty</th><th scope="col">GST <small>%</small></th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+              </thead>
+              <tbody id="line-items"></tbody>
+            </table>
+          </div>
+          <button class="secondary-button" id="add-line" type="button"><span aria-hidden="true">＋</span> Add another item</button>
+        </section>
+
+        <div class="two-column">
+          <section class="panel" aria-labelledby="coupon-heading">
+            <div class="section-heading compact-heading">
+              <div>
+                <p class="step-label">02 / DISCOUNT RULE</p>
+                <h2 id="coupon-heading">Coupon</h2>
+              </div>
+            </div>
+            <div class="form-grid coupon-grid">
+              <label class="field">
+                <span>Discount type</span>
+                <select id="coupon-type">
+                  <option value="none">No coupon</option>
+                  <option value="percent">Percentage</option>
+                  <option value="fixed">Fixed amount</option>
+                </select>
+              </label>
+              <label class="field">
+                <span id="coupon-value-label">Value</span>
+                <input id="coupon-value" type="number" min="0" step="0.01" inputmode="decimal" placeholder="—" disabled>
+              </label>
+              <label class="field field-wide">
+                <span>Maximum discount <small>₹ · optional cap</small></span>
+                <input id="coupon-cap" type="number" min="0" step="0.01" inputmode="decimal" placeholder="No cap" disabled>
+              </label>
+            </div>
+            <p class="field-hint">Discount is applied to the pre-tax subtotal and spread proportionally across items.</p>
+          </section>
+
+          <section class="panel" aria-labelledby="printed-heading">
+            <div class="section-heading compact-heading">
+              <div>
+                <p class="step-label">03 / INVOICE AS PRINTED</p>
+                <h2 id="printed-heading">Enter invoice figures</h2>
+              </div>
+            </div>
+            <div class="form-grid printed-grid">
+              <label class="field"><span>Subtotal <small>₹</small></span><input name="subtotal" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Optional"></label>
+              <label class="field"><span>Discount <small>₹</small></span><input name="discount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Optional"></label>
+              <label class="field"><span>Total GST <small>₹</small></span><input name="gst" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Optional"></label>
+              <label class="field"><span>Invoice total <small>₹</small></span><input name="total" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Optional"></label>
+            </div>
+            <p class="field-hint">Compare any figures available on the printed invoice. Leave others blank.</p>
+          </section>
+        </div>
+
+        <div class="action-row">
+          <p class="action-note">No account, upload, or data storage.</p>
+          <button class="primary-button" type="submit">Check invoice <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+
+      <section id="results" class="results" aria-live="polite" aria-busy="false" hidden>
+        <div class="result-header">
+          <div><p class="step-label">CALCULATION RESULT</p><h2>Expected checkout figures</h2></div>
+          <span class="rounding-note">Rounded to the nearest paise</span>
+        </div>
+        <div id="comparison" class="comparison" hidden></div>
+        <div id="summary-cards" class="summary-cards"></div>
+        <div class="results-grid">
+          <section class="result-card" aria-labelledby="line-result-heading">
+            <h3 id="line-result-heading">Line items</h3>
+            <div class="table-wrap">
+              <table class="result-table">
+                <thead><tr><th scope="col">Item</th><th scope="col">Taxable</th><th scope="col">GST</th><th scope="col">Line total</th></tr></thead>
+                <tbody id="calculated-lines"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="result-card" aria-labelledby="slab-result-heading">
+            <h3 id="slab-result-heading">GST by HSN and rate</h3>
+            <div class="table-wrap">
+              <table class="result-table slab-table">
+                <thead><tr><th scope="col">HSN / rate</th><th scope="col">Taxable</th><th scope="col">Expected GST</th><th scope="col">Printed GST</th></tr></thead>
+                <tbody id="calculated-slabs"></tbody>
+              </table>
+            </div>
+            <p class="field-hint">Enter the invoice's GST for each slab to compare the breakdown too.</p>
+          </section>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p>SlabCheck is a calculation aid, not tax advice. Verify the applicable HSN and GST treatment independently.</p>
+        <span>100% local · No external requests</span>
+      </footer>
+    </main>
+  </body>
+</html>
